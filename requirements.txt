@@ -3,3 +3,4 @@ groq
 python-dotenv
 opencv-python-headless
 audio-recorder-streamlit
+deepgram-sdk
