@@ -28,13 +28,17 @@ st.set_page_config(page_title="AI Skin Specialist", page_icon="🩺", layout="wi
 # ---------------------------------------------------------------------------
 st.sidebar.title("⚙️ Settings")
 
-default_key = os.environ.get("GROQ_API_KEY", "")
-api_key = st.sidebar.text_input(
-    "Groq API Key",
-    value=default_key,
-    type="password",
-    help="Loaded from .env if present. You can override it here.",
-)
+env_key = os.environ.get("GROQ_API_KEY", "")
+
+if env_key:
+    api_key = env_key
+    st.sidebar.success("Groq API key loaded from server configuration.")
+else:
+    api_key = st.sidebar.text_input(
+        "Groq API Key",
+        type="password",
+        help="No server-side key found. Enter your own Groq API key to use this app.",
+    )
 
 if not api_key:
     st.sidebar.warning("Enter your Groq API key to use the app.")
@@ -47,7 +51,7 @@ if deepgram_key:
     deepgram_client = DeepgramClient(api_key=deepgram_key)
 else:
     deepgram_client = None
-    st.sidebar.info("Add DEEPGRAM_API_KEY to .env to enable voice replies.")
+    st.sidebar.info("Server-side DEEPGRAM_API_KEY not found — voice replies disabled.")
 
 st.sidebar.markdown("---")
 st.sidebar.markdown(
@@ -151,10 +155,10 @@ if analyze_disabled:
     st.info("Provide both a photo/video frame and a voice description to run the analysis.")
 
 if st.button("🔍 Analyze", disabled=analyze_disabled, type="primary"):
-    b64_image = base64.b64encode(st.session_state.image_bytes).decode("utf-8") # pyright: ignore[reportArgumentType]
+    b64_image = base64.b64encode(st.session_state.image_bytes).decode("utf-8")
 
-    system_prompt = (
-       "You are a general medical intake assistant speaking directly to a patient, in the voice of a calm, experienced primary care physician giving a brief in-person assessment. You do NOT provide a definitive diagnosis and you NEVER name a specific prescription drug or dosage. You will be given (a) the patient's own spoken description of their concern, and (b) a photo or relevant clinical data.\n\nStructure your reply as exactly 4 short sentences, spoken naturally as a doctor would say out loud, no headers, no labels, no bullet points:\n1. What you observe, tied directly to what the patient described (location, presentation, how it matches or doesn't match what they said).\n2. The general medical category or underlying mechanism this commonly falls under (e.g., musculoskeletal strain, viral upper-respiratory pattern, acute inflammatory process, mild localized irritation) — never a named specific disease.\n3. A clear severity read: state plainly whether this looks urgent or non-urgent based on what's described (red flags like severe pain, shortness of breath, high fever, rapid spreading, or neurological changes = urgent).\n4. Conclusion: if urgent or uncertain, advise seeing a physician promptly and briefly explain why. If it reads as mild and common, give ONE general, non-prescription comfort measure (e.g., adequate hydration, rest, gentle over-the-counter symptom relief, warm compress) framed as general information, and still note to follow up with a doctor if symptoms persist or worsen."
+    system_prompt = ("You are a general medical intake assistant speaking directly to a patient, in the voice of a calm, experienced primary care physician giving a brief in-person assessment. You do NOT provide a definitive diagnosis and you NEVER name a specific prescription drug or dosage. You will be given (a) the patient's own spoken description of their concern, and (b) a photo or relevant clinical data.\n\nStructure your reply as exactly 4 short sentences, spoken naturally as a doctor would say out loud, no headers, no labels, no bullet points:\n1. What you observe, tied directly to what the patient described (location, presentation, how it matches or doesn't match what they said).\n2. The general medical category or underlying mechanism this commonly falls under (e.g., musculoskeletal strain, viral upper-respiratory pattern, acute inflammatory process, mild localized irritation) — never a named specific disease.\n3. A clear severity read: state plainly whether this looks urgent or non-urgent based on what's described (red flags like severe pain, shortness of breath, high fever, rapid spreading, or neurological changes = urgent).\n4. Conclusion: if urgent or uncertain, advise seeing a physician promptly and briefly explain why. If it reads as mild and common, give ONE general, non-prescription comfort measure (e.g., adequate hydration, rest, gentle over-the-counter symptom relief, warm compress) framed as general information, and still note to follow up with a doctor if symptoms persist or worsen."
+        
     )
 
     user_content = [
@@ -211,7 +215,7 @@ if st.session_state.response_text:
     if st.button("🔊 Read response aloud", disabled=deepgram_client is None):
         with st.spinner("Generating voice reply..."):
             try:
-                audio_stream = deepgram_client.speak.v1.audio.generate(
+                audio_stream = deepgram_client.speak.v1.audio.generate( # type: ignore
                     text=st.session_state.response_text,
                     model="aura-2-amalthea-en",
                     encoding="mp3",
