@@ -179,17 +179,17 @@ if st.button("🔍 Analyze", disabled=analyze_disabled, type="primary"):
 
     try:
         stream = client.chat.completions.create(
-            model="qwen/qwen3.6-27b",
-            messages=[
-                {"role": "system", "content": system_prompt},
-                {"role": "user", "content": user_content},
-            ],
-            stream=True,
-            max_tokens=220,
-            temperature=0.7,
-            top_p=0.80,
-            reasoning_effort="none",
-        )
+    model="qwen/qwen3.8-27b",  # <-- changed from qwen/qwen3.6-27b
+    messages=[
+        {"role": "system", "content": system_prompt},
+        {"role": "user", "content": user_content},
+    ],
+    stream=True,
+    max_tokens=220,
+    temperature=0.7,
+    top_p=0.80,
+    reasoning_effort="none",
+)
 
         for chunk in stream:
             delta = chunk.choices[0].delta.content or ""
